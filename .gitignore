@@ -9,3 +9,6 @@ Thumbs.db
 # raw webcam video is never committed; only landmark CSVs go in data/
 *.mp4
 *.webm
+# downloaded or copied by web/scripts/setup-assets.mjs
+web/public/mediapipe/
+web/public/models/hand_landmarker.task
