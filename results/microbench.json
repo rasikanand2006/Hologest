@@ -1,0 +1,43 @@
+{
+  "date": "2026-12-13T10:29:33.735Z",
+  "note": "Node.js micro-benchmark of HoloGest per-frame code (no MediaPipe, no rendering), synthetic hand, 20000 runs per stage.",
+  "machine": {
+    "cpu": "13th Gen Intel(R) Core(TM) i5-1335U",
+    "cores": 12,
+    "ram_gb": 16,
+    "node": "v24.13.1"
+  },
+  "stages": [
+    {
+      "stage": "1€ filter (63 values)",
+      "median_us": 11.899999999968713,
+      "p95_us": 17.299999999977445,
+      "mean_us": 18.952889999999396
+    },
+    {
+      "stage": "Features (12-frame history)",
+      "median_us": 6.200000000035288,
+      "p95_us": 23.59999999998763,
+      "mean_us": 18.41130500000035
+    },
+    {
+      "stage": "Rule classifier",
+      "median_us": 0.1999999999497959,
+      "p95_us": 0.20000000017716957,
+      "mean_us": 0.2192449999996711
+    },
+    {
+      "stage": "MLP forward pass (72-64-32-6)",
+      "median_us": 44.2000000000462,
+      "p95_us": 141.2000000000262,
+      "mean_us": 69.29545000000009
+    },
+    {
+      "stage": "State machine",
+      "median_us": 0.3999999998995918,
+      "p95_us": 0.49999999964711606,
+      "mean_us": 0.807314999999744
+    }
+  ],
+  "total_median_us": 62.89999999989959
+}
