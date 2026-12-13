@@ -187,3 +187,34 @@ every result against its baseline.
 - Good front light, plain background, sit 50–70 cm away.
 - Show: pinch to grab and move → swipe left and right → spread and fist → open palm (hold 1.5 s to reset) → menu shape change.
 - Have the GitHub page and `results/summary.json` open in tabs.
+
+## F. Extensions since Review 1: free rotation and CAD models
+
+**41. How does the two-hand rotation work?**
+Both hands are tracked, each with its own 1€ filter. When one hand pinches steadily (3 frames), it "holds" the object.
+The other hand then turns it: sideways about the vertical axis, up and down about the horizontal axis, and a wrist twist
+about the depth axis. The angle comes from how far the hand moved since the grab, so it doesn't drift. Half the camera
+width is 360°. Let go and grab again to keep turning.
+
+**42. Why lock to one axis?**
+A hand never moves in a perfectly straight line. Without the lock, turning about Y would also tilt the object a little.
+The first clear movement picks the axis and the rest is ignored until you let go. Free mode is still available.
+
+**43. Why a quaternion instead of three angles?**
+Turning about several axes one after another with Euler angles can hit gimbal lock and gives order-dependent results.
+A quaternion stores any rotation, and we turn about the fixed screen axes, so "sideways" always means the same thing
+however the object is already turned.
+
+**44. How do you open STEP files in a browser?**
+STEP and IGES describe exact surfaces, not triangles. We use OpenCascade, the open-source CAD kernel, compiled to
+WebAssembly (occt-import-js). It runs in a web worker, turns the surfaces into triangles and keeps the colours. The
+7 MB WASM file is loaded only when a CAD file is opened. Nothing is uploaded.
+
+**45. Does this change your objectives or measurements?**
+No. The six gestures, the classifier, the data and the speed test setups are unchanged. The two-hand setting is used
+only in Play mode, and the user study allows rotation about the vertical axis only, as planned.
+
+**46. What about very large CAD models?**
+The status panel shows the triangle count, and models over 2 million triangles get a warning. Edge lines are skipped
+above 300,000 triangles. Tracking and drawing share the browser's main thread, so a very heavy model can lower both;
+the HUD shows the FPS, and the Measure tab can time it if needed.

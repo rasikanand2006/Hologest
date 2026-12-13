@@ -258,10 +258,10 @@ def build(template: Path, out: Path):
 
     # 6 — requirements: functional
     s = d.new("Analysis: Functional Requirements", "Requirements")
-    table(s, 0.6, 1.15, 12.13, [("ID", "The system must…", "Where in the code")] + C.FUNCTIONAL, [0.8, 7.2, 4.1], size=14, row_h=0.5)
+    table(s, 0.6, 1.15, 12.13, [("ID", "The system must…", "Where in the code")] + C.FUNCTIONAL, [0.8, 7.2, 4.1], size=14, row_h=0.44)
     notes(s, SPEAKER + "These are the functional requirements: what the system must do. Each one maps to a file in the "
           "repository, so every requirement can be traced to code. FR1 to FR6 are the interaction itself; FR7 to FR9 are the "
-          "tools we need to measure our four objectives.")
+          "tools we need to measure our four objectives; FR10 and FR11 are the two-hand rotation and CAD import added since Review 1.")
 
     # 7 — requirements: non-functional + HW/SW
     s = d.new("Analysis: Quality Targets and Setup", "Requirements")
@@ -291,7 +291,7 @@ def build(template: Path, out: Path):
 
     # 10 — gestures + state machine
     s = d.new("System Design: Gestures and State Machine", "System design")
-    table(s, 0.6, 1.15, 5.9, [("Gesture", "Action")] + [(g, a) for g, _, a in C.GESTURE_TABLE], [2.2, 3.7], size=14, row_h=0.62)
+    table(s, 0.6, 1.15, 5.9, [("Gesture", "Action")] + [(g, a) for g, _, a in C.GESTURE_TABLE], [2.2, 3.7], size=14, row_h=0.5)
     image(s, HERE / "figures" / "state_machine.png", 6.7, 1.15, 6.03, 4.2)
     text(s, 0.6, 5.2, 12.13, 1.4, [
         "A gesture starts only after 3 frames in a row and ends after 4 missing frames (hysteresis)",
@@ -396,13 +396,29 @@ def build(template: Path, out: Path):
           "the camera preview with the hand skeleton. The other tabs are the tools behind our results: Measure, Record data and "
           "User study. These screenshots come from our automatic test with Chrome's fake camera, so no hand is visible.")
 
+    # 16b — extension: free rotation and CAD models
+    s = d.new("Implementation: Free Rotation and CAD Models", "Implementation")
+    image(s, shots / "model_rotate.png", 0.6, 1.1, 6.0, 3.7)
+    image(s, shots / "model_stl.png", 6.73, 1.1, 6.0, 3.7)
+    text(s, 0.6, 4.95, 12.13, 1.5, [
+        "Two hands: one hand pinches to hold, the other moves to turn 360° about X, Y or Z",
+        "Opens STL, OBJ, GLTF, PLY, 3MF, FBX and real CAD files: STEP, IGES (OpenCascade in the browser)",
+        "Exact angles can be typed in; the mouse works the same way as the hands"], 16, bullets=True)
+    caption(s, "Figure 5. Left: a STEP part turned about the vertical axis (green ring). Right: an STL plate in hologram style.", y=6.5)
+    notes(s, SPEAKER + "After Review 1 we added two features. First, free rotation with two hands: one hand pinches to hold the "
+          "object, and the other hand turns it. Moving sideways turns it about the vertical axis, up and down tilts it, and "
+          "twisting the wrist rolls it. The first clear movement picks the axis, so the turn is clean, and you can let go and "
+          "grab again to keep turning past 360 degrees. Second, the app opens real CAD files. STEP and IGES are read by "
+          "OpenCascade compiled to WebAssembly, so the file never leaves the laptop. These are extensions: the four "
+          "objectives and their measurement setups are unchanged.")
+
     # 17 — testing
     s = d.new("Implementation: Testing", "Implementation")
     text(s, 0.6, 1.15, 12.13, 5.2, [
         f"{tests['js']} JavaScript unit tests: filter, features, rules, state machine, MLP, SUS",
         f"{tests['py']} Python tests: metrics, and every analysis script run end to end",
         "Parity test: Python filter, features and labels equal the app's to 1e-9",
-        "Smoke test: headless Chrome with a fake camera opens the app, loads MediaPipe and runs the loop",
+        "Smoke test (headless Chrome, fake camera): app runs, STL + STEP open, angles and mouse rotation work",
         f"All tests pass; code on GitHub with {git['commits']} commits ({git['first']} to {git['last']})"], 18, bullets=True)
     notes(s, SPEAKER + "We test each part on its own. The unit tests use synthetic hands with known poses, so we know the right "
           "answer. The parity test is important: the Python code that trains the model and the JavaScript code that runs live "
@@ -441,14 +457,14 @@ def build(template: Path, out: Path):
         w = 12.13 / len(figs)
         for i, (p, c) in enumerate(figs):
             image(s, p, 0.6 + i * w, 1.15, w - 0.15, 5.0)
-        caption(s, "  ".join(f"Figure {5 + i}. {c}" for i, (_, c) in enumerate(figs))[:220], y=6.3)
+        caption(s, "  ".join(f"Figure {6 + i}. {c}" for i, (_, c) in enumerate(figs))[:220], y=6.3)
         notes(s, SPEAKER + note)
 
     # design decisions (2 slides)
     for part, rows_ in [(1, C.DECISIONS[:5]), (2, C.DECISIONS[5:])]:
         s = d.new(f"Why We Chose What We Chose ({part}/2)", "Design decisions")
         table(s, 0.6, 1.15, 12.13, [("Decision", "Choice", "Why", "Not chosen")] + [r for r in rows_],
-              [1.7, 2.3, 4.7, 3.4], size=14, row_h=0.82 if part == 1 else 1.1, bold_first_col=True)
+              [1.7, 2.3, 4.7, 3.4], size=14, row_h=0.82 if part == 1 else 0.88, bold_first_col=True)
         notes(s, SPEAKER + "Every design choice has a reason tied to our papers or our objectives. "
               + ("MediaPipe because the best 3D hand models need a large GPU [2][4]. The 1 euro filter because it adapts to "
                  "speed, which is exactly the jitter-versus-lag problem of gap G3. Rules first, because a baseline must exist "

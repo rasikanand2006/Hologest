@@ -16,6 +16,7 @@ GUIDE = ("Sharief Basha", "Associate Professor Sr.", "SCOPE")
 GESTURE_TABLE = [
     ("Pinch", "Thumb and index tips touch", "Grab and move the object; select a menu item"),
     ("Swipe left / right", "Open hand moves quickly sideways", "Rotate the object 90°"),
+    ("Two hands", "One hand pinches, the other moves or twists", "Turn to any angle about X, Y or Z"),
     ("Spread", "Open hand, fingers wide apart, held", "Zoom in while held"),
     ("Fist", "Closed hand, held", "Zoom out while held"),
     ("Open palm", "Flat hand, fingers together", "Release; hold 1.5 s to reset"),
@@ -46,6 +47,8 @@ FUNCTIONAL = [
     ("FR7", "Log the time of every stage; export CSV", "logger.js, Measure tab"),
     ("FR8", "Record labelled gesture clips with consent", "Record data tab"),
     ("FR9", "Run the docking task (gesture vs mouse) and SUS", "User study tab"),
+    ("FR10", "Turn the object to any angle with two hands (one holds, one turns)", "hands.js, rotation.js"),
+    ("FR11", "Open the user's own 3D / CAD files (STL, OBJ, GLTF, STEP, IGES…)", "models/loadModel.js"),
 ]
 
 NON_FUNCTIONAL = [
@@ -75,6 +78,7 @@ RISKS = [
 ]
 
 DECISIONS = [
+    # (decision, choice, why, not chosen)
     ("Hand tracker", "MediaPipe HandLandmarker", "Pre-trained, runs in the browser on CPU/GPU, 21 3D points [1]",
      "WiLoR / HaMeR need a big GPU [2][4]"),
     ("Smoothing", "1€ filter", "Two settings, adapts to speed: low jitter when still, low lag when moving [20]",
@@ -92,6 +96,8 @@ DECISIONS = [
      "Random split: same person in train and test"),
     ("Data", "Own recordings + HaGRID check [21]", "Our 6 gestures incl. swipes; HaGRID has static gestures only",
      "IPN Hand [22]: video, heavy 3D CNNs"),
+    ("CAD import", "OpenCascade (occt-import-js, WASM) + three.js loaders",
+     "Reads exact STEP / IGES in the browser; the file never leaves the laptop", "Converting on a server: uploads the file"),
 ]
 
 REFERENCES = [

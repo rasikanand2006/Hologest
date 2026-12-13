@@ -176,7 +176,7 @@ state machine, and the result changes the 3D scene. A logger records the time of
 read the recorded CSV files, produce the results and train the MLP, whose weights the app loads as a JSON file.</p>
 {fig(D / 'architecture.png', 'HoloGest architecture: the live pipeline in the browser (top) and offline analysis in Python (bottom).')}
 <h2>4.2 Gestures and the state machine</h2>
-{table(["Gesture", "How it looks", "Action"], C.GESTURE_TABLE, [20, 38, 42], "The six gestures (swipe left and right counted separately).")}
+{table(["Gesture", "How it looks", "Action"], C.GESTURE_TABLE, [20, 38, 42], "The six gestures (swipe left and right counted separately) and the two-hand rotation.")}
 {fig(D / 'state_machine.png', 'Gesture state machine: hold gestures start after 3 matching frames and end after 4 missing frames; swipes are one-shot events with a 700 ms cooldown.', 85)}
 <h2>4.3 Code modules</h2>
 {table(["File", "Job"], mod_rows, [32, 68], "Code modules and their jobs.")}
@@ -248,11 +248,23 @@ data</b> guides a participant through the six gestures in random order, in three
 npm test                               (JavaScript tests)<br/>
 python -m pytest analysis              (Python tests)<br/>
 python analysis/run_all.py             (all results from the recorded data)</p>
-<h2>6.3 Testing</h2>
+<h2>6.3 Free rotation and CAD models</h2>
+<p>Two features were added on top of the Review 1 plan. <b>Two-hand rotation:</b> the app tracks both hands, each with its
+own 1€ filter and pinch check. When one hand pinches (holds), the movement of the other hand turns the object: sideways
+about the vertical axis, up and down about the horizontal axis, and a wrist twist about the depth axis. The first clear
+movement picks the axis, which stays fixed until the user lets go; half the camera width equals 360°, and grabbing again
+continues from the current angle, so any angle can be reached. The rotation is stored as a quaternion. Exact angles can also
+be typed in, and the mouse follows the same rules. <b>CAD models:</b> the app opens STL, OBJ, GLTF/GLB, PLY, 3MF and FBX
+with the three.js loaders, and STEP, IGES and BREP with OpenCascade compiled to WebAssembly (occt-import-js), running in a
+web worker. Every model is centred, scaled to fit and shown in hologram or solid style with its CAD colours. Files are read
+locally and never uploaded. The objectives and their measurement setups are unchanged; the user study allows rotation
+about the vertical axis only, as planned.</p>
+{fig(S / 'model_rotate.png', 'A STEP part being turned about the vertical axis (green ring), in solid style with its CAD colour.', 85)}
+<h2>6.4 Testing</h2>
 {ul([f"{tests['js']} JavaScript unit tests: 1€ filter, features, rules on synthetic hands with known poses, state machine, MLP forward pass, SUS score.",
      f"{tests['py']} Python tests: metrics (jitter, lag, SUS), and every analysis script run end to end on synthetic files in a temporary folder.",
      "Parity test: the Python filter, features and rule labels match the JavaScript ones to within 1e-9, so the model trained offline sees the same inputs as the live app.",
-     "Smoke test: headless Chrome with a fake camera opens the built app, loads MediaPipe, runs the frame loop and saves screenshots."])}
+     "Smoke test: headless Chrome with a fake camera opens the built app, loads MediaPipe, runs the frame loop, opens the sample STL and STEP models, sets exact angles, rotates with the mouse and saves screenshots."])}
 """))
 
     rows = R.objective_rows()

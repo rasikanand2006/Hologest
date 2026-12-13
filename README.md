@@ -22,6 +22,33 @@ Everything runs in the browser. Python is used offline only, to analyse logs and
 | Spread | fingers wide apart, held | zoom in |
 | Fist | closed hand, held | zoom out |
 | Open palm | flat hand, fingers together | release / reset |
+| **Two hands** | one hand pinches (holds), the other moves or twists | turn to any angle about X, Y or Z |
+
+### Free 360° rotation with two hands
+
+Pinch with one hand to hold the object, then move the other hand:
+
+- sideways → turn about the vertical axis (Y)
+- up / down → tilt about the horizontal axis (X)
+- twist the wrist → roll about the depth axis (Z)
+
+The first clear movement picks the axis (a coloured ring shows it), and the turn stays on that axis until you let go.
+Half the camera width is 360°. Let go and pinch again to keep turning. In the Play panel you can switch to free
+rotation (all axes at once), change the speed, snap to 15°, type exact X/Y/Z angles, or drag with the mouse.
+
+### Open your own 3D / CAD model
+
+Play tab → **Open model…** (or drop files on the stage). Files are read on your computer, never uploaded.
+
+| Kind | Formats |
+|---|---|
+| CAD (exact solids, with colours) | STEP / STP, IGES / IGS, BREP, read by OpenCascade ([occt-import-js](https://github.com/kovacsv/occt-import-js), LGPL-2.1, WebAssembly) |
+| Meshes | STL, OBJ (+MTL), GLB / GLTF (+BIN, textures, Draco), PLY, 3MF, FBX |
+
+- SolidWorks, CATIA, Fusion 360 and Inventor files can't be opened in a browser. Export them to **STEP** (keeps exact shapes and colours) or STL.
+- For a GLTF or OBJ that comes with extra files, select all of them together.
+- Every model is centred and scaled to fit. **Up axis** (Y or Z) and **Style** (hologram or solid colours) can be changed.
+- Two sample models are included (`web/public/samples`, made by `web/scripts/make-samples.mjs`).
 
 ## Objectives (from Review 1)
 

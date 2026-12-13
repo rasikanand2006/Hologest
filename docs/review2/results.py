@@ -107,7 +107,7 @@ def git_stats():
 def test_counts():
     js = py = 0
     for f in (ROOT / "web" / "tests").glob("*.test.js"):
-        js += len(re.findall(r"^\s*it\(", f.read_text(encoding="utf-8"), flags=re.M))
+        js += len(re.findall(r"^\s*it(\(|\.skipIf\()", f.read_text(encoding="utf-8"), flags=re.M))
     for f in (ROOT / "analysis" / "tests").glob("test_*.py"):
         txt = f.read_text(encoding="utf-8")
         n = len(re.findall(r"^def test_", txt, flags=re.M))
