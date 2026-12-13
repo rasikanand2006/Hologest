@@ -143,6 +143,10 @@ export default {
     setCondition(q('#cond').value);
     this.prevShape = app.scene.holo.shape;
     app.scene.setShape('arrow');
+    // the docking task only checks rotation about the vertical axis, so two-hand rotation is
+    // limited to that axis here; the O4 protocol stays as planned in Review 1
+    this.prevAxes = app.controller.rotateAxes;
+    app.controller.rotateAxes = ['y'];
 
     let abort = false;
     q('#abort').addEventListener('click', () => (abort = true));
@@ -216,6 +220,7 @@ export default {
     this.mouseOn = false;
     app.controller.enabled = true;
     app.scene.setTarget(null);
+    if (this.prevAxes) app.controller.rotateAxes = this.prevAxes;
     if (this.prevShape) app.scene.setShape(this.prevShape);
   },
 };

@@ -1,6 +1,7 @@
 // Three.js "holographic" scene: a glowing, see-through object above a projector ring.
 // The look copies a holographic display (like the tabletop in [16]) without special hardware.
 import * as THREE from 'three';
+import { countTriangles } from './models/count.js';
 
 const holoVertex = /* glsl */ `
   varying vec3 vNormal;
@@ -61,9 +62,14 @@ function makeGeometry(name) {
   }
 }
 
+const EDGE_LIMIT = 300000; // no edge lines above this many triangles (too slow to build)
+
 class Hologram extends THREE.Group {
   constructor(color, opacityScale = 1) {
     super();
+    this.body = new THREE.Group(); // the idle float is applied here, so it never changes the pose
+    this.add(this.body);
+    this.style = 'holo';
     this.uniforms = {
       uColor: { value: color.clone() },
       uTime: { value: 0 },
@@ -82,13 +88,73 @@ class Hologram extends THREE.Group {
     this.setShape('ico');
   }
 
-  setShape(name) {
-    this.shape = name;
-    this.clear();
-    const geo = makeGeometry(name);
-    this.add(new THREE.Mesh(geo, this.material));
-    this.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 20), this.lineMaterial));
+  clearBody() {
+    // free GPU memory of built-in shapes and edge lines; loaded models are freed by HoloScene
+    for (const c of [...this.body.children]) {
+      c.traverse((m) => {
+        if (m.userData.ownGeometry) m.geometry.dispose();
+      });
+      this.body.remove(c);
+    }
+    this.model = null;
   }
+
+  setShape(name) {
+    this.clearBody();
+    this.shape = name;
+    const geo = makeGeometry(name);
+    const mesh = new THREE.Mesh(geo, this.material);
+    mesh.userData.ownGeometry = true;
+    const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo, 20), this.lineMaterial);
+    edges.userData.ownGeometry = true;
+    this.body.add(mesh, edges);
+  }
+
+  /** Show a loaded model (already centred and scaled by normalizeModel). */
+  setModel(id, object) {
+    this.clearBody();
+    this.shape = id;
+    this.model = object;
+    object.traverse((m) => {
+      if (m.isMesh && !m.userData.origMaterial) m.userData.origMaterial = m.material;
+    });
+    if (countTriangles(object) <= EDGE_LIMIT && !object.userData.edges) {
+      const meshes = [];
+      object.traverse((m) => m.isMesh && meshes.push(m));
+      for (const m of meshes) {
+        const e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry, 30), this.lineMaterial);
+        e.userData.isEdge = true;
+        m.add(e);
+      }
+      object.userData.edges = true;
+    }
+    this.body.add(object);
+    this.setStyle(this.style);
+  }
+
+  /** 'holo': glow shader on every part. 'solid': the model's own colours, lit, with faint edges. */
+  setStyle(style) {
+    this.style = style;
+    if (!this.model) return;
+    this.model.traverse((m) => {
+      if (m.isMesh) m.material = style === 'holo' ? this.material : m.userData.origMaterial;
+    });
+    this.lineMaterial.opacity = (style === 'holo' ? 0.35 : 0.18) * this.uniforms.uGlow.value;
+  }
+}
+
+/** Free the GPU memory of a loaded model. */
+export function disposeObject(obj) {
+  obj.traverse((m) => {
+    m.geometry?.dispose();
+    if (m.userData.isEdge) return; // edge lines share the hologram's line material
+    const mats = [m.userData.origMaterial, ...(Array.isArray(m.material) ? m.material : [m.material])];
+    for (const mat of mats) {
+      if (!mat || mat.isShaderMaterial) continue;
+      for (const v of Object.values(mat)) if (v?.isTexture) v.dispose();
+      mat.dispose();
+    }
+  });
 }
 
 export class HoloScene {
@@ -112,9 +178,13 @@ export class HoloScene {
 
     this.addProjector();
     this.addParticles();
+    this.addLights();
+    this.addAxisRing();
+    this.models = new Map(); // id -> { object, info }
 
-    // pose state: actions set targets, update() eases towards them
-    this.goal = { pos: new THREE.Vector3(), rotY: 0, scale: 1 };
+    // pose state: actions set targets, render() eases towards them. Rotation is a quaternion,
+    // so the object can be turned to any angle around any axis.
+    this.goal = { pos: new THREE.Vector3(), quat: new THREE.Quaternion(), scale: 1 };
     this.grabbed = false;
     this.clock = new THREE.Clock();
     this.plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
@@ -173,6 +243,36 @@ export class HoloScene {
     this.scene.add(this.particles);
   }
 
+  addLights() {
+    // only used by the 'solid' style; the hologram shader ignores lights
+    this.scene.add(new THREE.HemisphereLight(0xdff4ff, 0x10202c, 1.6));
+    const sun = new THREE.DirectionalLight(0xffffff, 2.2);
+    sun.position.set(3, 5, 4);
+    this.scene.add(sun);
+  }
+
+  addAxisRing() {
+    // a ring around the axis the user is turning about, shown only while rotating
+    this.axisRing = new THREE.Mesh(
+      new THREE.TorusGeometry(1.45, 0.012, 8, 128),
+      new THREE.MeshBasicMaterial({ color: 0x7dffb2, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }),
+    );
+    this.axisRing.visible = false;
+    this.scene.add(this.axisRing);
+  }
+
+  /** Show the ring for 'x' | 'y' | 'z', or hide it (null). */
+  showAxis(axis) {
+    const r = this.axisRing;
+    r.visible = !!axis;
+    if (!axis) return;
+    const COL = { x: 0xff7a7a, y: 0x7dffb2, z: 0x6fb7ff };
+    r.material.color.setHex(COL[axis]);
+    r.rotation.set(0, 0, 0);
+    if (axis === 'x') r.rotation.y = Math.PI / 2; // torus lies in the xy-plane by default (axis z)
+    if (axis === 'y') r.rotation.x = Math.PI / 2;
+  }
+
   resize() {
     const w = this.container.clientWidth || 1;
     const h = this.container.clientHeight || 1;
@@ -189,7 +289,23 @@ export class HoloScene {
   }
 
   setShape(name) {
-    this.holo.setShape(name);
+    const m = this.models.get(name);
+    if (m) this.holo.setModel(name, m.object);
+    else this.holo.setShape(name);
+  }
+
+  /** Add a loaded model (from models/loadModel.js) and show it. Older models are freed. */
+  addModel(id, object, info) {
+    for (const [k, old] of this.models) {
+      if (k !== id) disposeObject(old.object);
+      this.models.delete(k);
+    }
+    this.models.set(id, { object, info });
+    this.setShape(id);
+  }
+
+  setStyle(style) {
+    this.holo.setStyle(style);
   }
 
   setGrab(on) {
@@ -198,8 +314,31 @@ export class HoloScene {
     this.holo.lineMaterial.color.copy(on ? COLORS.grab : COLORS.normal);
   }
 
+  /** Turn around the vertical axis (swipes: ±90°). */
   rotateBy(rad) {
-    this.goal.rotY += rad;
+    this.rotateAxis('y', rad);
+  }
+
+  rotateAxis(axis, rad) {
+    const v = { x: new THREE.Vector3(1, 0, 0), y: new THREE.Vector3(0, 1, 0), z: new THREE.Vector3(0, 0, 1) }[axis];
+    this.goal.quat.premultiply(new THREE.Quaternion().setFromAxisAngle(v, rad));
+  }
+
+  setRotation(q) {
+    this.goal.quat.copy(q);
+  }
+
+  /** Set the rotation from angles in degrees (applied X, then Y, then Z). */
+  setRotationDeg(x, y, z) {
+    const D = Math.PI / 180;
+    this.goal.quat.setFromEuler(new THREE.Euler(x * D, y * D, z * D, 'XYZ'));
+  }
+
+  /** Current goal rotation as angles in degrees (X, Y, Z), each in -180..180. */
+  rotationDeg() {
+    const e = new THREE.Euler().setFromQuaternion(this.goal.quat, 'XYZ');
+    const D = 180 / Math.PI;
+    return { x: e.x * D, y: e.y * D, z: e.z * D };
   }
 
   zoomBy(factor, min, max) {
@@ -212,13 +351,14 @@ export class HoloScene {
 
   resetPose() {
     this.goal.pos.set(0, 0, 0);
-    this.goal.rotY = 0;
+    this.goal.quat.identity();
     this.goal.scale = 1;
   }
 
   /** Pose of the object as the user sees it now (for the study task). */
   pose() {
-    return { pos: this.holo.position.clone(), rotY: this.holo.rotation.y, scale: this.holo.scale.x };
+    const yaw = new THREE.Euler().setFromQuaternion(this.holo.quaternion, 'YXZ').y;
+    return { pos: this.holo.position.clone(), rotY: yaw, quat: this.holo.quaternion.clone(), scale: this.holo.scale.x };
   }
 
   setTarget(t) {
@@ -240,10 +380,14 @@ export class HoloScene {
     const k = 1 - Math.exp(-dt * 14); // fast easing; position follows the hand closely
     const kr = 1 - Math.exp(-dt * 8);
     this.holo.position.lerp(this.goal.pos, k);
-    this.holo.rotation.y += (this.goal.rotY - this.holo.rotation.y) * kr;
+    this.holo.quaternion.slerp(this.goal.quat, kr);
     const s = this.holo.scale.x + (this.goal.scale - this.holo.scale.x) * k;
     this.holo.scale.setScalar(s);
-    if (!this.grabbed) this.holo.rotation.x = Math.sin(t * 0.6) * 0.06; // gentle idle float
+    this.holo.body.rotation.x = this.grabbed ? 0 : Math.sin(t * 0.6) * 0.06; // gentle idle float
+    if (this.axisRing.visible) {
+      this.axisRing.position.copy(this.holo.position);
+      this.axisRing.scale.setScalar(Math.max(0.6, s));
+    }
     this.holo.uniforms.uTime.value = t;
     this.target.uniforms.uTime.value = t;
     this.particles.rotation.y = t * 0.05;

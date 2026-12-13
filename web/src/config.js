@@ -18,6 +18,9 @@ export const GESTURE_LABELS = {
 export const PIPELINE_CONFIGS = {
   baseline: { name: 'baseline', delegate: 'CPU', width: 1280, height: 720, numHands: 2 },
   optimised: { name: 'optimised', delegate: 'GPU', width: 640, height: 480, numHands: 1 },
+  // Play mode: like 'optimised' but tracks two hands, for the two-hand rotation.
+  // Not used for the O2 measurements, so those stay comparable with Review 1.
+  interactive: { name: 'interactive', delegate: 'GPU', width: 640, height: 480, numHands: 2 },
 };
 
 // 1€ filter defaults (Casiez et al. 2012). Coordinates are MediaPipe-normalised (0..1),
@@ -50,4 +53,15 @@ export const ACTIONS = {
   maxScale: 2.5,
   resetHoldMs: 1500, // open palm held this long resets the object
   mlpMinConfidence: 0.6,
+};
+
+// Two-hand rotation: one hand pinches (holds the object), the other hand turns it.
+export const ROTATE = {
+  pinchEnter: 3, // frames of pinch before a hand counts as holding
+  pinchExit: 4, // frames without pinch before it lets go
+  degPerWidth: 720, // degrees per full camera width of hand movement (half the width = 360°)
+  lockDist: 0.03, // hand movement (camera widths) before the axis is chosen
+  lockRollDeg: 20, // wrist twist (degrees) that chooses the depth axis
+  rollGain: 2, // object degrees per degree of wrist twist
+  snapDeg: 15, // step size when "snap" is on
 };

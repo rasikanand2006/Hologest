@@ -8,13 +8,14 @@ const BONES = [
   [13, 17], [17, 18], [18, 19], [19, 20], [0, 17],
 ];
 
-export function drawHand(canvas, raw, filtered, { showRaw = true } = {}) {
-  const ctx = canvas.getContext('2d');
-  const w = canvas.width;
-  const h = canvas.height;
-  ctx.clearRect(0, 0, w, h);
-  const P = (p) => [(1 - p.x) * w, p.y * h];
+const STYLE = {
+  normal: { bone: 'rgba(111,227,255,0.9)', dot: '#e6f1ff' },
+  hold: { bone: 'rgba(125,255,178,0.95)', dot: '#c9ffe0' }, // the pinching (holding) hand
+  turn: { bone: 'rgba(255,176,77,0.95)', dot: '#ffe2bf' }, // the turning hand
+};
 
+function drawOne(ctx, w, h, raw, filtered, showRaw, style) {
+  const P = (p) => [(1 - p.x) * w, p.y * h];
   if (raw && showRaw) {
     ctx.fillStyle = 'rgba(255,120,120,0.8)';
     for (const p of raw) {
@@ -23,7 +24,7 @@ export function drawHand(canvas, raw, filtered, { showRaw = true } = {}) {
     }
   }
   if (filtered) {
-    ctx.strokeStyle = 'rgba(111,227,255,0.9)';
+    ctx.strokeStyle = style.bone;
     ctx.lineWidth = 2;
     ctx.beginPath();
     for (const [a, b] of BONES) {
@@ -33,12 +34,34 @@ export function drawHand(canvas, raw, filtered, { showRaw = true } = {}) {
       ctx.lineTo(x2, y2);
     }
     ctx.stroke();
-    ctx.fillStyle = '#e6f1ff';
+    ctx.fillStyle = style.dot;
     for (const p of filtered) {
       const [x, y] = P(p);
       ctx.beginPath();
       ctx.arc(x, y, 2.5, 0, Math.PI * 2);
       ctx.fill();
     }
+  }
+}
+
+/** One hand (used by the Measure and Record tabs through the frame's main hand). */
+export function drawHand(canvas, raw, filtered, { showRaw = true } = {}) {
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  drawOne(ctx, canvas.width, canvas.height, raw, filtered, showRaw, STYLE.normal);
+}
+
+/**
+ * All tracked hands. While rotating, the holding hand is green and the turning hand orange.
+ * @param {{side:string, present:boolean, raw:object[], lms:object[]}[]} hands
+ * @param {string|null} anchor side of the holding hand, or null
+ */
+export function drawHands(canvas, hands, { showRaw = true, anchor = null } = {}) {
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  for (const hnd of hands ?? []) {
+    if (!hnd.present) continue;
+    const style = !anchor ? STYLE.normal : hnd.side === anchor ? STYLE.hold : STYLE.turn;
+    drawOne(ctx, canvas.width, canvas.height, hnd.raw, hnd.lms, showRaw, style);
   }
 }

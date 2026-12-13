@@ -2,9 +2,9 @@
 // It runs once per new video frame (requestVideoFrameCallback). The render loop in main.js draws the
 // scene and stamps the render time, so each logged row covers the full path from frame to screen update.
 import { startCamera } from './capture.js';
-import { ACTIONS, FILTER_DEFAULTS, HISTORY_LENGTH } from './config.js';
-import { computeFeatures, toHandSpace, toVector } from './features.js';
-import { LandmarkFilter } from './oneEuro.js';
+import { ACTIONS, FILTER_DEFAULTS } from './config.js';
+import { toVector } from './features.js';
+import { HandTracker } from './hands.js';
 import { classifyRules } from './rules.js';
 import { GestureStateMachine } from './stateMachine.js';
 import { createTracker } from './tracker.js';
@@ -13,12 +13,15 @@ export class Pipeline {
   constructor({ video, controller }) {
     this.video = video;
     this.controller = controller;
-    this.filter = new LandmarkFilter(FILTER_DEFAULTS);
+    // one 1€ filter + feature history per hand; `filter` keeps the old name for the settings panels
+    this.hands = new HandTracker(FILTER_DEFAULTS);
+    this.filter = this.hands;
     this.filterOn = true;
+    this.mainHand = 'right'; // which hand drives the one-hand gestures when both are visible
     this.sm = new GestureStateMachine();
     this.classifier = 'rules'; // or 'mlp'
     this.mlp = null;
-    this.history = [];
+    this.mainSide = null;
     this.listeners = new Set();
     this.pending = null;
     this.frameId = 0;
@@ -44,9 +47,9 @@ export class Pipeline {
   }
 
   reset() {
-    this.filter.reset();
+    this.hands.reset();
     this.sm.reset();
-    this.history = [];
+    this.mainSide = null;
     this.lastT = null;
   }
 
@@ -65,20 +68,23 @@ export class Pipeline {
     }
     const tDet = performance.now();
 
-    const raw = result.landmarks?.[0] ?? null;
-    const handedness = result.handedness?.[0]?.[0]?.categoryName ?? '';
-    let filtered = null;
-    if (raw) filtered = this.filterOn ? this.filter.filter(raw, tCb / 1000) : raw;
-    else this.filter.reset();
+    const dets = (result.landmarks ?? []).map((lms, i) => ({ raw: lms, label: result.handedness?.[i]?.[0]?.categoryName ?? '' }));
+    this.hands.track(dets, tCb / 1000, this.filterOn);
     const tFil = performance.now();
 
+    this.hands.features(tCb / 1000, this.aspect);
+    const main = this.hands.main(this.mainHand);
+    if ((main?.side ?? null) !== this.mainSide) {
+      this.sm.reset(); // a different hand now drives the gestures
+      this.mainSide = main?.side ?? null;
+    }
+    const raw = main?.raw ?? null;
+    const handedness = main?.label ?? '';
+    const filtered = main?.lms ?? null;
+    const feats = main?.feats ?? null;
     let label = 'none';
     let prob = null;
-    let feats = null;
-    if (filtered) {
-      this.history.push({ t: tCb / 1000, p: toHandSpace(filtered, this.aspect) });
-      if (this.history.length > HISTORY_LENGTH) this.history.shift();
-      feats = computeFeatures(this.history);
+    if (feats) {
       if (this.classifier === 'mlp' && this.mlp) {
         const r = this.mlp.predict(toVector(feats));
         prob = r.prob;
@@ -86,8 +92,6 @@ export class Pipeline {
       } else {
         label = classifyRules(feats);
       }
-    } else {
-      this.history = [];
     }
     const sm = this.sm.update(label, tCb);
     const tCls = performance.now();
@@ -95,7 +99,7 @@ export class Pipeline {
     const dt = this.lastT === null ? 1 / 30 : Math.min((tCb - this.lastT) / 1000, 0.2);
     if (this.lastT !== null) this.fps = 0.9 * this.fps + 0.1 * (1000 / Math.max(1, tCb - this.lastT));
     this.lastT = tCb;
-    const action = this.controller.update({ lms: filtered, sm, dt, heldMs: this.sm.heldFor(tCb) });
+    const action = this.controller.update({ lms: filtered, sm, dt, heldMs: this.sm.heldFor(tCb), hands: this.hands, aspect: this.aspect });
     const tApp = performance.now();
 
     const frame = {
@@ -104,6 +108,8 @@ export class Pipeline {
       raw,
       filtered,
       handedness,
+      mainSide: this.mainSide,
+      hands: this.hands.list().map((s) => ({ side: s.side, present: s.present, raw: s.raw, lms: s.lms, pinching: s.pinching })),
       feats,
       label,
       prob,
@@ -118,6 +124,7 @@ export class Pipeline {
     this.pending = {
       frame: frame.frameId,
       hand: raw ? 1 : 0,
+      hands: dets.length,
       label,
       state: sm.state,
       action,
