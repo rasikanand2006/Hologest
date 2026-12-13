@@ -2,19 +2,40 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>HoloGest</title>
   </head>
   <body>
     <div id="app">
       <header>
-        <h1>HoloGest</h1>
-        <p>Webcam-only hand-gesture control of a 3D scene</p>
+        <div class="brand">
+          <h1>HoloGest</h1>
+          <p>Webcam-only hand-gesture control of a 3D scene</p>
+        </div>
+        <nav id="tabs"></nav>
       </header>
-      <main id="stage"></main>
-      <footer id="status">Starting…</footer>
+      <div id="body">
+        <main id="stage">
+          <div id="cursor" hidden></div>
+          <div id="hud"></div>
+          <div id="banner" hidden></div>
+          <div id="preview">
+            <video id="video" playsinline muted></video>
+            <canvas id="overlay"></canvas>
+          </div>
+          <div id="start">
+            <h2>HoloGest</h2>
+            <p>Control the 3D object with your bare hand. Your camera video stays on this computer:<br />
+              nothing is uploaded. Only hand-point numbers are saved, and only when you press a record button.</p>
+            <button id="startBtn">Start camera</button>
+            <p class="err" id="startErr"></p>
+          </div>
+        </main>
+        <aside id="panel"></aside>
+      </div>
+      <footer id="status">Press “Start camera”.</footer>
     </div>
-    <script type="module" src="/src/main.js"></script>
+    <script type="module" src="./src/main.js"></script>
   </body>
 </html>
