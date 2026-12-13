@@ -1,0 +1,20 @@
+{
+  "date": "2026-12-13T10:20:01.438Z",
+  "note": "Headless Chrome, fake camera (no hand), software WebGL. Proves the app runs; not a performance result.",
+  "frames": 76,
+  "fps": 13.116775201670917,
+  "cfg": {
+    "name": "optimised",
+    "delegate": "GPU",
+    "width": 640,
+    "height": 480,
+    "numHands": 1,
+    "camFps": 20,
+    "camera": "fake_device_0"
+  },
+  "status": "Camera: fake_device_0 · 640x480 · tracker on GPU · no trained MLP yet (rules only)",
+  "handSeen": false,
+  "medianDetectMs": 40.20000000298023,
+  "medianPipelineMs": 40.900000005960464,
+  "errors": []
+}
