@@ -1,20 +1,46 @@
 {
-  "date": "2026-12-13T10:20:01.438Z",
+  "date": "2026-12-13T12:13:16.677Z",
   "note": "Headless Chrome, fake camera (no hand), software WebGL. Proves the app runs; not a performance result.",
-  "frames": 76,
-  "fps": 13.116775201670917,
+  "frames": 98,
+  "fps": 18.934255111367218,
   "cfg": {
-    "name": "optimised",
+    "name": "interactive",
     "delegate": "GPU",
     "width": 640,
     "height": 480,
-    "numHands": 1,
+    "numHands": 2,
     "camFps": 20,
     "camera": "fake_device_0"
   },
   "status": "Camera: fake_device_0 · 640x480 · tracker on GPU · no trained MLP yet (rules only)",
   "handSeen": false,
-  "medianDetectMs": 40.20000000298023,
-  "medianPipelineMs": 40.900000005960464,
+  "medianDetectMs": 22.700000002980232,
+  "medianPipelineMs": 23.30000001192093,
+  "models": {
+    "model": {
+      "name": "bracket.step",
+      "format": "STEP",
+      "triangles": 24,
+      "ms": 992.5999999940395,
+      "upAxis": "z",
+      "dims": {
+        "x": 60,
+        "y": 30.00000000000001,
+        "z": 50.00000000000001
+      }
+    },
+    "menu": [
+      "Icosahedron",
+      "Torus knot",
+      "Cube",
+      "⬢ bracket.step"
+    ],
+    "typedAngles": {
+      "x": 19.999999999999996,
+      "y": -35,
+      "z": -9.70685083324237e-16
+    },
+    "mouseYawChangeDeg": 68.69914158863577
+  },
   "errors": []
 }
