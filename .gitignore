@@ -1,0 +1,11 @@
+node_modules/
+dist/
+__pycache__/
+*.pyc
+.venv/
+.vscode/
+.DS_Store
+Thumbs.db
+# raw webcam video is never committed; only landmark CSVs go in data/
+*.mp4
+*.webm
