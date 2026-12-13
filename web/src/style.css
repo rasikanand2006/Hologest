@@ -64,3 +64,9 @@ footer { padding: 6px 16px; font-size: 12px; color: var(--muted); border-top: 1p
 #panel td { padding: 3px 4px; border-bottom: 1px solid var(--line); }
 .sus-q { margin: 8px 0; }
 .sus-q div { display: flex; justify-content: space-between; font-size: 12px; }
+
+#stage.drop { outline: 2px dashed var(--accent); outline-offset: -6px; }
+.holo-menu button { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#panel .angles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+#panel .angles label { margin: 0; }
+#panel .hint { font-size: 12px; }

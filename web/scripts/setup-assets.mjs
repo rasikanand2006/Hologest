@@ -15,6 +15,19 @@ mkdirSync(wasmDst, { recursive: true });
 cpSync(wasmSrc, wasmDst, { recursive: true });
 console.log('MediaPipe WASM copied to public/mediapipe/wasm');
 
+// OpenCascade (occt-import-js) for STEP / IGES / BREP files; loaded only when such a file is opened.
+const occtSrc = join(root, 'node_modules', 'occt-import-js', 'dist');
+const occtDst = join(root, 'public', 'occt');
+mkdirSync(occtDst, { recursive: true });
+for (const f of ['occt-import-js.js', 'occt-import-js.wasm', 'license.occt-import-js.txt', 'license.occt.txt']) {
+  cpSync(join(occtSrc, f), join(occtDst, f));
+}
+console.log('OpenCascade CAD reader copied to public/occt');
+
+// Draco decoder for compressed glTF models
+cpSync(join(root, 'node_modules', 'three', 'examples', 'jsm', 'libs', 'draco', 'gltf'), join(root, 'public', 'draco'), { recursive: true });
+console.log('Draco decoder copied to public/draco');
+
 if (!existsSync(modelDst)) {
   mkdirSync(dirname(modelDst), { recursive: true });
   const res = await fetch(MODEL_URL);

@@ -4,7 +4,8 @@ import { GESTURE_LABELS, PIPELINE_CONFIGS } from './config.js';
 import { RollingStat, StageLogger } from './logger.js';
 import { HoloMenu } from './menu.js';
 import { loadMLP } from './mlp.js';
-import { drawHand } from './overlay.js';
+import { loadModelFiles, loadModelUrl } from './models/loadModel.js';
+import { drawHands } from './overlay.js';
 import { Pipeline } from './pipeline.js';
 import { HoloScene } from './scene.js';
 import benchMode from './modes/bench.js';
@@ -45,6 +46,30 @@ const app = {
     }
     b.hidden = false;
     b.innerHTML = `${msg}${small ? `<small>${small}</small>` : ''}`;
+  },
+  model: null, // info of the loaded model
+  /** Open a model from files (FileList / File[]) or a URL; shows it and adds it to the menu. */
+  async loadModel(src, name) {
+    app.banner('Opening model…', typeof src === 'string' ? name ?? src : [...src].map((f) => f.name).join(', '));
+    try {
+      const { object, info } = typeof src === 'string' ? await loadModelUrl(src, name) : await loadModelFiles(src);
+      const id = `model:${info.name}`;
+      scene.addModel(id, object, info);
+      menu.setModelItem(id, info.name);
+      menu.select(id);
+      scene.resetPose();
+      app.model = info;
+      app.status(`Opened ${info.name}: ${info.format}, ${info.triangles.toLocaleString()} triangles, ${info.ms.toFixed(0)} ms` +
+        (info.triangles > 2e6 ? ' · very large model: the frame rate may drop' : ''));
+      app.onModel?.(info);
+      return info;
+    } catch (err) {
+      console.error(err);
+      app.status(`Could not open the model: ${err.message}`);
+      throw err;
+    } finally {
+      app.banner(null);
+    }
   },
   sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
   async countdown(text, seconds = 3) {
@@ -94,7 +119,7 @@ function updateHud() {
   if (!f) return;
   overlay.width = overlay.clientWidth;
   overlay.height = overlay.clientHeight;
-  drawHand(overlay, f.raw, f.filtered, { showRaw: app.showRaw });
+  drawHands(overlay, f.hands, { showRaw: app.showRaw, anchor: controller.session ? controller.anchor : null });
   const c = controller.cursor;
   cursorEl.hidden = !c;
   if (c) {
@@ -103,14 +128,21 @@ function updateHud() {
     cursorEl.classList.toggle('pinch', f.sm.state === 'pinch');
   }
   const cfg = pipeline.cfg;
+  const nHands = f.hands.filter((h) => h.present).length;
+  const handTxt = f.hands.filter((h) => h.present).map((h) => `${h.side[0].toUpperCase()}${h.pinching ? ' pinch' : ''}`).join(', ');
+  const ang = scene.rotationDeg();
+  const m = app.model && scene.holo.shape?.startsWith('model:') ? app.model : null;
   hud.innerHTML =
-    `<span class="big">${GESTURE_LABELS[f.sm.state] ?? f.sm.state}</span>\n` +
+    `<span class="big">${controller.session ? `Rotate · ${controller.rotateText}` : GESTURE_LABELS[f.sm.state] ?? f.sm.state}</span>\n` +
+    `hands        ${nHands}${handTxt ? ` (${handTxt})` : ''}\n` +
     `frame label  ${f.label}${f.prob !== null ? ` (${(f.prob * 100).toFixed(0)}%)` : ''}\n` +
     `action       ${f.action}\n` +
     `FPS          ${pipeline.fps.toFixed(1)}\n` +
     `pipeline     ${pipeMs.median().toFixed(1)} ms (median)\n` +
     `classifier   ${pipeline.classifier}   filter ${pipeline.filterOn ? 'on' : 'off'}\n` +
-    `config       ${cfg.name} · ${cfg.delegate} · ${cfg.width}x${cfg.height}`;
+    `config       ${cfg.name} · ${cfg.delegate} · ${cfg.width}x${cfg.height}\n` +
+    `rotation     X ${ang.x.toFixed(0)}°  Y ${ang.y.toFixed(0)}°  Z ${ang.z.toFixed(0)}°` +
+    (m ? `\nmodel        ${m.name} · ${m.triangles.toLocaleString()} tris` : '');
 }
 
 // ---- start ----
@@ -119,7 +151,7 @@ $('#startBtn').addEventListener('click', async () => {
   $('#startErr').textContent = '';
   try {
     app.status('Loading hand model…');
-    const cfg = await pipeline.configure(PIPELINE_CONFIGS.optimised);
+    const cfg = await pipeline.configure(PIPELINE_CONFIGS.interactive);
     pipeline.mlp = await loadMLP();
     $('#start').hidden = true;
     app.status(`Camera: ${cfg.camera || 'webcam'} · ${cfg.width}x${cfg.height} · tracker on ${cfg.delegate}` +
@@ -130,6 +162,18 @@ $('#startBtn').addEventListener('click', async () => {
     $('#startErr').textContent = `Could not start: ${err.message}. Allow camera access and use Chrome on localhost.`;
     $('#startBtn').disabled = false;
   }
+});
+
+// ---- drop model files anywhere on the stage ----
+stage.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  stage.classList.add('drop');
+});
+stage.addEventListener('dragleave', () => stage.classList.remove('drop'));
+stage.addEventListener('drop', (e) => {
+  e.preventDefault();
+  stage.classList.remove('drop');
+  if (e.dataTransfer?.files?.length) app.loadModel(e.dataTransfer.files).catch(() => {});
 });
 
 requestAnimationFrame(renderLoop);
