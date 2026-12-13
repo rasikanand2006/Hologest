@@ -125,7 +125,7 @@ def main() -> int:
 
     st = table[(table.kind == "still")]
     mv = table[(table.kind == "move")]
-    summ = {"frame_ms": frame_ms, "recommended": rec, "still_clips": len(still), "move_clips": len(move)}
+    summ = {"frame_ms": frame_ms, "recommended_params": rec, "still_clips": len(still), "move_clips": len(move)}
     for name in ["default", "recommended"]:
         s = st[st.params == name]
         summ[name] = {
