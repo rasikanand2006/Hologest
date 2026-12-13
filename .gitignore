@@ -12,3 +12,7 @@ Thumbs.db
 # downloaded or copied by web/scripts/setup-assets.mjs
 web/public/mediapipe/
 web/public/models/hand_landmarker.task
+
+# Review decks/reports contain the guide-approval screenshot: keep them out of the public repo
+docs/review2/private/
+docs/review2/output/
